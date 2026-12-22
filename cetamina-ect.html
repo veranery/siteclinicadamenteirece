@@ -563,6 +563,7 @@ function esp(){
 }
 const DRA='<b>Dra. Thyandra Diniz</b>\nMédica psiquiatra · CRM 206018 · RQE 81520\n👥 Crianças, adolescentes, adultos e idosos\n🧠 Especialista em transtorno bipolar e depressão grave, e responsável pelos tratamentos com cetamina e ECT';
 const TXT_DRA='\n\n<b>Na psiquiatria:</b>\n\n'+DRA;
+const TOPO_DRA='<b>Na psiquiatria:</b>\n\n'+DRA+'\n\n<b>Na psicologia:</b>\n\n';
 const BTN_DRA=()=>({t:'Agendar com a Dra. Thyandra',f:()=>{dados.esp='Psiquiatria';dados.prof='Dra. Thyandra Diniz';mod();}});
 function psiq(){
   dados.prof='Dra. Thyandra Diniz';
@@ -582,10 +583,10 @@ function indicar(k){
   if(!lista.length){
     bot('Na psicologia, a nossa recepção vai verificar a disponibilidade para essa faixa de idade e te indicar o melhor caminho 😊'+TXT_DRA,[BTN_DRA(),{t:'Continuar com psicologia',f:()=>{dados.prof='A recepção indica';mod();}},voltar]);return;
   }
-  const intro=lista.length===1?'Pelo que você me contou, quem atende esse perfil é:':'Pelo que você me contou, estes profissionais atendem esse perfil:';
-  bot(intro+'\n\n'+lista.map(ficha).join('\n\n')+TXT_DRA,
-    lista.map(p=>({t:'Agendar com '+doProf(p)+' '+p.nome.split(' ')[0],f:()=>{dados.prof=p.nome;mod();}}))
-      .concat([BTN_DRA(),{t:'Sem preferência, a recepção indica',f:()=>{dados.prof='Sem preferência (recepção indica)';mod();}}]));
+  const intro='Pelo que você me contou, estes profissionais atendem esse perfil:';
+  bot(intro+'\n\n'+TOPO_DRA+lista.map(ficha).join('\n\n'),
+    [BTN_DRA()].concat(lista.map(p=>({t:'Agendar com '+doProf(p)+' '+p.nome.split(' ')[0],f:()=>{if(dados.esp!=='Psicologia')dados.esp='Psicologia';dados.prof=p.nome;mod();}})))
+      .concat([{t:'Sem preferência, a recepção indica',f:()=>{dados.prof='Sem preferência (recepção indica)';mod();}}]));
 }
 function agendarCom(nome){
   const p=EQUIPE.find(x=>x.nome===nome);
@@ -626,10 +627,14 @@ function resumo(){
     [{t:'Enviar pelo WhatsApp',link:wa(t),wa:true},voltar]);
 }
 /* Conhecer os psicólogos */
+function porTema(k){
+  delete dados.prof;dados.esp='A definir (indicação pelo chat)';dados.tema=TEMAS[k];
+  perguntarFaixa('Entendi, obrigada por me contar 💛 Qual a idade de quem vai ser atendido? Assim eu te indico os profissionais certos.',()=>indicar(k));
+}
 function conhecerEquipe(){
   perguntarFaixa('Para quem seria o atendimento? Assim eu te mostro quem atende cada idade.',()=>{
     const lista=EQUIPE.filter(p=>atende(p,dados.faixa));
-    bot(`Para <b>${dados.paciente.toLowerCase()}</b>, estes são os nossos psicólogos:\n\n`+lista.map(ficha).join('\n\n')+TXT_DRA,
+    bot(`Para <b>${dados.paciente.toLowerCase()}</b>, estes são os nossos profissionais:\n\n`+TOPO_DRA+lista.map(ficha).join('\n\n'),
       lista.map(p=>({t:'Agendar com '+doProf(p)+' '+p.nome.split(' ')[0],f:()=>{dados.esp='Psicologia';dados.prof=p.nome;tema(()=>mod());}}))
         .concat([{t:'Agendar com a Dra. Thyandra',f:()=>{dados.esp='Psiquiatria';dados.prof='Dra. Thyandra Diniz';tema(()=>mod());}},{t:'Me ajude a escolher',f:()=>{dados.esp='Psicologia';delete dados.prof;tema();}},voltar]));
   });
@@ -640,7 +645,7 @@ function atendimentos(){
     [{t:'Agendar consulta',f:agendar},{t:'Conhecer os psicólogos',f:conhecerEquipe},{t:'Atendimento infantil',f:infantil},voltar]);
 }
 function infantil(){
-  bot('Temos um consultório pensado só para os pequenos, com livros, jogos e bonequinhos das emoções, para o atendimento ser leve e seguro 🧸\n\nNa psicologia infantil atendem:\n\n'+EQUIPE.filter(p=>atende(p,'crianca')).map(ficha).join('\n\n')+'\n\nOs pais participam e recebem orientação durante todo o processo.'+TXT_DRA,
+  bot('Temos um consultório pensado só para os pequenos, com livros, jogos e bonequinhos das emoções, para o atendimento ser leve e seguro 🧸\n\nPara crianças, atendem:\n\n'+TOPO_DRA+EQUIPE.filter(p=>atende(p,'crianca')).map(ficha).join('\n\n')+'\n\nOs pais participam e recebem orientação durante todo o processo.',
     [{t:'Agendar para meu filho(a)',f:agendar},voltar]);
 }
 /* 4. Cetamina e ECT */
@@ -701,9 +706,11 @@ function livre(v){
   if(/bipolar|depress|psiquiatr|thyandra/.test(s)) return bot('A psiquiatria da Clínica da Mente é com:\n\n'+DRA,[{t:'Agendar consulta',f:agendar},voltar]);
   if(/\bect\b|eletro|choque/.test(s)) return ect();
   if(/endere|onde fica|local|hor[aá]rio|funciona/.test(s)) return local();
+  const TEMA_RE=[[/tdah|d[eé]ficit de aten|hiperativ|desaten|falta de foco/,'tdah'],[/autis|\btea\b/,'tea'],[/ansied|ansios|p[aâ]nico|nervos/,'ansiedade'],[/depress|deprim|trist|des[aâ]nim/,'tristeza'],[/compuls|obesid|emagrec|comer demais/,'alimentacao'],[/v[ií]cio|[aá]lcool|bebida|droga|apost/,'vicios'],[/relacionament|depend[eê]ncia emocional|ci[uú]me/,'relacionamentos'],[/laudo|neuropsic|avalia[cç][aã]o psic/,'avaliacao'],[/escola|nota baixa|aprendiz/,'escola'],[/birra|comportamento|agressiv/,'pais']];
+  const achou=TEMA_RE.find(([re])=>re.test(s));
+  if(achou) return porTema(achou[1]);
   if(/crian|filh|infantil/.test(s)) return infantil();
   if(/psic[oó]log|terapia|equipe|profissiona/.test(s)) return conhecerEquipe();
-  if(/ansied|p[aâ]nico|tdah|autis|tea\b|avalia|neuropsic|compuls|emagrec|v[ií]cio|relacionament/.test(s)) return agendar();
   if(/receita|laudo|remarc|cancel|atestado/.test(s)) return paciente();
   if(/valor|pre[cç]o|quanto custa|plano|conv[eê]nio|unimed|reembolso/.test(s)) return valores();
   bot('Não entendi muito bem, mas posso te ajudar por aqui 😊');menu();
