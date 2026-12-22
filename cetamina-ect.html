@@ -561,12 +561,12 @@ function esp(){
     {t:'Ainda não sei',f:()=>{dados.esp='Não sabe ainda (orientar)';tema();}}
   ]);
 }
-const DRA='<b>Dra. Thyandra Diniz</b>\nMédica psiquiatra · CRM 206018 · RQE 81520\n🧠 Especialista em transtorno bipolar e depressão grave, e responsável pelos tratamentos com cetamina e ECT';
+const DRA='<b>Dra. Thyandra Diniz</b>\nMédica psiquiatra · CRM 206018 · RQE 81520\n👥 Crianças, adolescentes, adultos e idosos\n🧠 Especialista em transtorno bipolar e depressão grave, e responsável pelos tratamentos com cetamina e ECT';
+const TXT_DRA='\n\n<b>Na psiquiatria:</b>\n\n'+DRA;
+const BTN_DRA=()=>({t:'Agendar com a Dra. Thyandra',f:()=>{dados.esp='Psiquiatria';dados.prof='Dra. Thyandra Diniz';mod();}});
 function psiq(){
-  const menor=['crianca','adol13','adol15'].includes(dados.faixa);
-  if(!menor) dados.prof='Dra. Thyandra Diniz';
-  bot('A psiquiatria da Clínica da Mente é com:\n\n'+DRA+(menor?'\n\nPara atendimento psiquiátrico de crianças e adolescentes, a nossa recepção confirma a disponibilidade com você.':''),
-    [{t:'Continuar',f:mod},voltar]);
+  dados.prof='Dra. Thyandra Diniz';
+  bot('A psiquiatria da Clínica da Mente é com:\n\n'+DRA,[{t:'Continuar',f:mod},voltar]);
 }
 function tema(depois){
   const daIdade=EQUIPE.filter(p=>atende(p,dados.faixa));
@@ -580,12 +580,12 @@ function indicar(k){
   let lista=EQUIPE.filter(p=>atende(p,dados.faixa));
   if(!GERAIS.includes(k)){const f=lista.filter(p=>p.temas.includes(k)); if(f.length) lista=f;}
   if(!lista.length){
-    bot('Para essa faixa de idade, a nossa recepção vai verificar a disponibilidade e te indicar o melhor caminho 😊',[{t:'Continuar',f:()=>{dados.prof='A recepção indica';mod();}},voltar]);return;
+    bot('Na psicologia, a nossa recepção vai verificar a disponibilidade para essa faixa de idade e te indicar o melhor caminho 😊'+TXT_DRA,[BTN_DRA(),{t:'Continuar com psicologia',f:()=>{dados.prof='A recepção indica';mod();}},voltar]);return;
   }
   const intro=lista.length===1?'Pelo que você me contou, quem atende esse perfil é:':'Pelo que você me contou, estes profissionais atendem esse perfil:';
-  bot(intro+'\n\n'+lista.map(ficha).join('\n\n'),
+  bot(intro+'\n\n'+lista.map(ficha).join('\n\n')+TXT_DRA,
     lista.map(p=>({t:'Agendar com '+doProf(p)+' '+p.nome.split(' ')[0],f:()=>{dados.prof=p.nome;mod();}}))
-      .concat([{t:'Sem preferência, a recepção indica',f:()=>{dados.prof='Sem preferência (recepção indica)';mod();}}]));
+      .concat([BTN_DRA(),{t:'Sem preferência, a recepção indica',f:()=>{dados.prof='Sem preferência (recepção indica)';mod();}}]));
 }
 function agendarCom(nome){
   const p=EQUIPE.find(x=>x.nome===nome);
@@ -593,9 +593,9 @@ function agendarCom(nome){
   perguntarFaixa('Que bom! Vamos agendar com '+esc(nome)+'.\nQual a idade de quem vai ser atendido?',()=>{
     if(p&&!atende(p,dados.faixa)){
       const alt=EQUIPE.filter(x=>atende(x,dados.faixa));
-      bot(`${doProf(p)==='o'?'O':'A'} ${esc(p.nome)} atende <b>${p.publico.toLowerCase()}</b>, então não atende essa faixa de idade.`+(alt.length?'\n\nPara essa idade, quem atende é:\n\n'+alt.map(ficha).join('\n\n'):''),
+      bot(`${doProf(p)==='o'?'O':'A'} ${esc(p.nome)} atende <b>${p.publico.toLowerCase()}</b>, então não atende essa faixa de idade.`+(alt.length?'\n\nPara essa idade, quem atende é:\n\n'+alt.map(ficha).join('\n\n'):'')+TXT_DRA,
         alt.map(x=>({t:'Agendar com '+doProf(x)+' '+x.nome.split(' ')[0],f:()=>{dados.prof=x.nome;tema(()=>mod());}}))
-          .concat([{t:'Sem preferência, a recepção indica',f:()=>{dados.prof='Sem preferência (recepção indica)';tema(()=>mod());}},voltar]));
+          .concat([{t:'Agendar com a Dra. Thyandra',f:()=>{dados.esp='Psiquiatria';dados.prof='Dra. Thyandra Diniz';tema(()=>mod());}},{t:'Sem preferência, a recepção indica',f:()=>{dados.prof='Sem preferência (recepção indica)';tema(()=>mod());}},voltar]));
       return;
     }
     tema(()=>mod());
@@ -629,9 +629,9 @@ function resumo(){
 function conhecerEquipe(){
   perguntarFaixa('Para quem seria o atendimento? Assim eu te mostro quem atende cada idade.',()=>{
     const lista=EQUIPE.filter(p=>atende(p,dados.faixa));
-    bot(`Para <b>${dados.paciente.toLowerCase()}</b>, estes são os nossos psicólogos:\n\n`+lista.map(ficha).join('\n\n'),
+    bot(`Para <b>${dados.paciente.toLowerCase()}</b>, estes são os nossos psicólogos:\n\n`+lista.map(ficha).join('\n\n')+TXT_DRA,
       lista.map(p=>({t:'Agendar com '+doProf(p)+' '+p.nome.split(' ')[0],f:()=>{dados.esp='Psicologia';dados.prof=p.nome;tema(()=>mod());}}))
-        .concat([{t:'Me ajude a escolher',f:()=>{dados.esp='Psicologia';delete dados.prof;tema();}},voltar]));
+        .concat([{t:'Agendar com a Dra. Thyandra',f:()=>{dados.esp='Psiquiatria';dados.prof='Dra. Thyandra Diniz';tema(()=>mod());}},{t:'Me ajude a escolher',f:()=>{dados.esp='Psicologia';delete dados.prof;tema();}},voltar]));
   });
 }
 /* 3. Atendimentos */
@@ -640,7 +640,7 @@ function atendimentos(){
     [{t:'Agendar consulta',f:agendar},{t:'Conhecer os psicólogos',f:conhecerEquipe},{t:'Atendimento infantil',f:infantil},voltar]);
 }
 function infantil(){
-  bot('Temos um consultório pensado só para os pequenos, com livros, jogos e bonequinhos das emoções, para o atendimento ser leve e seguro 🧸\n\nNa psicologia infantil atendem:\n\n'+EQUIPE.filter(p=>atende(p,'crianca')).map(ficha).join('\n\n')+'\n\nOs pais participam e recebem orientação durante todo o processo.',
+  bot('Temos um consultório pensado só para os pequenos, com livros, jogos e bonequinhos das emoções, para o atendimento ser leve e seguro 🧸\n\nNa psicologia infantil atendem:\n\n'+EQUIPE.filter(p=>atende(p,'crianca')).map(ficha).join('\n\n')+'\n\nOs pais participam e recebem orientação durante todo o processo.'+TXT_DRA,
     [{t:'Agendar para meu filho(a)',f:agendar},voltar]);
 }
 /* 4. Cetamina e ECT */
