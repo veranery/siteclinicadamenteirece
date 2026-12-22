@@ -470,7 +470,34 @@ footer a:hover{opacity:1}
 <script>
 /* ===== CONFIGURAÇÃO: troque pelo número real da clínica (DDI+DDD+número, só dígitos) ===== */
 const WHATS = "5574998060254";
-const EQUIPE = [{"nome": "Laís Novaes", "pub": ["criancas", "adolescentes"]}, {"nome": "Israiane Alves", "pub": ["criancas", "adolescentes", "adultos"]}, {"nome": "Loyane Amorim", "pub": ["adolescentes", "adultos", "idosos"]}, {"nome": "Daiana Ferreira Malaquias", "pub": ["adolescentes", "adultos"]}, {"nome": "Larissa Renata", "pub": ["adolescentes", "adultos"]}, {"nome": "Cananda Pimenta", "pub": ["adultos"]}, {"nome": "Ítalo de Jesus", "pub": ["adolescentes", "adultos"]}, {"nome": "Lara Rocha", "pub": ["adolescentes", "adultos"]}];
+const EQUIPE = [
+ {nome:'Laís Novaes', f:'a', idades:['crianca','adol13','adol15'], publico:'Crianças a partir de 3 anos e adolescentes', abord:'TCC da infância e adolescência, ABA e Neuropsicologia. Formação em educação sexual, emocional e prevenção ao abuso sexual (ESEPAS)', temas:['tea','pais','escola']},
+ {nome:'Israiane Alves', f:'a', idades:['crianca','adol13','adol15','jovem'], publico:'Crianças, adolescentes e jovens adultos', abord:'Psicóloga e neuropsicóloga: avaliação neuropsicológica, ABA, orientação parental e acompanhamento de crianças autistas na escola', temas:['tea','avaliacao','tdah','pais','escola']},
+ {nome:'Loyane Amorim', f:'a', idades:['adol15','jovem','adulto','idoso'], publico:'Adolescentes (+15), adultos e idosos', abord:'TCC e Neuropsicologia, com formação em ansiedade', temas:['ansiedade','avaliacao']},
+ {nome:'Daiana Ferreira Malaquias', f:'a', idades:['adol15','jovem','adulto'], publico:'Adolescentes (+15), jovens adultos e adultos', abord:'TCC e Psicopatologia, com formação em obesidade e emagrecimento', temas:['alimentacao']},
+ {nome:'Larissa Renata', f:'a', idades:['adol15','jovem','adulto'], publico:'Adolescentes (+15), jovens adultos e adultos', abord:'Psicanálise, com foco em relacionamentos e dependência emocional', temas:['relacionamentos']},
+ {nome:'Cananda Pimenta', f:'a', idades:['jovem','adulto'], publico:'Jovens adultos e adultos', abord:'TCC e Terapia Comportamental Dialética (DBT), com formação em transtornos ansiosos e em obesidade e emagrecimento', temas:['ansiedade','emocoes','alimentacao']},
+ {nome:'Ítalo de Jesus', f:'o', idades:['jovem','adulto'], publico:'Jovens adultos e adultos', abord:'TCC e Psicopatologia, com formação em obesidade e emagrecimento e em habilidades para vícios', temas:['alimentacao','vicios']},
+ {nome:'Lara Rocha', f:'a', idades:['adol15','jovem','adulto'], publico:'Adolescentes e adultos', abord:'TCC e Psicopatologia, com formação em obesidade e emagrecimento', temas:['alimentacao']},
+ {nome:'Milena Silva', f:'a', idades:['jovem','adulto'], publico:'Jovens e adultos', abord:'TCC, com formação em ansiedade, TDAH e neurobiologia do cotidiano', temas:['ansiedade','tdah']},
+ {nome:'Kethillyn Albuquerque', f:'a', idades:['adol15','jovem','adulto'], publico:'Adolescentes (+15) e adultos', abord:'TCC e avaliação neuropsicológica (TDAH, autismo e outros diagnósticos)', temas:['avaliacao','tdah','tea']}
+];
+const FAIXAS={crianca:'Criança (até 12 anos)',adol13:'Adolescente de 13 ou 14 anos',adol15:'Adolescente de 15 a 17 anos',jovem:'Jovem adulto (18 a 25 anos)',adulto:'Adulto (26 a 59 anos)',idoso:'Idoso (60 anos ou mais)'};
+const TEMAS={
+  ansiedade:'Ansiedade, preocupação ou crises de pânico',
+  tristeza:'Tristeza, desânimo ou depressão',
+  tdah:'Desatenção, foco ou suspeita de TDAH',
+  tea:'Autismo (TEA) ou suspeita',
+  avaliacao:'Avaliação neuropsicológica (diagnóstico e laudo)',
+  relacionamentos:'Relacionamentos e dependência emocional',
+  emocoes:'Emoções muito intensas e difíceis de controlar',
+  alimentacao:'Compulsão alimentar, obesidade ou emagrecimento',
+  vicios:'Vícios ou hábitos difíceis de largar',
+  pais:'Comportamento da criança e orientação aos pais',
+  escola:'Dificuldades na escola',
+  outro:'Outro assunto ou ainda não sei'
+};
+const GERAIS=['tristeza','outro'];
 
 const msgs=document.getElementById('msgs'), chat=document.getElementById('chat');
 const dados={};
@@ -505,6 +532,7 @@ async function inicio(next){
 function menu(){
   bot('Como posso te ajudar hoje?',[
     {t:'📅 Agendar consulta',f:agendar},
+    {t:'👩‍⚕️ Conhecer os psicólogos',f:conhecerEquipe},
     {t:'🩺 Conhecer os atendimentos',f:atendimentos},
     {t:'✨ Cetamina e ECT',f:interv},
     {t:'📍 Endereço e horários',f:local},
@@ -513,36 +541,65 @@ function menu(){
     {t:'🆘 Preciso de ajuda agora',f:crise}
   ]);
 }
+/* helpers da equipe */
+const atende=(p,faixa)=>p.idades.includes(faixa);
+const doProf=p=>p.f==='o'?'o':'a';
+function ficha(p){return `<b>${p.nome}</b>\n👥 ${p.publico}\n🧠 ${p.abord}`;}
+function perguntarFaixa(texto,depois){
+  bot(texto,Object.entries(FAIXAS).map(([k,v])=>({t:v,f:()=>{dados.faixa=k;dados.paciente=v;depois();}})));
+}
 /* 2. Agendamento */
 function agendar(){
-  delete dados.prof;
-  bot('Vamos lá! O atendimento é para quem?',[
-    {t:'Para mim (adulto)',f:()=>{dados.paciente='Adulto';esp();}},
-    {t:'Para uma criança ou adolescente',f:()=>{dados.paciente='Criança/adolescente';esp();}},
-    {t:'Para um familiar adulto',f:()=>{dados.paciente='Familiar adulto';esp();}}
-  ]);
+  delete dados.prof;delete dados.tema;delete dados.esp;
+  perguntarFaixa('Vamos lá! Qual a idade de quem vai ser atendido?',esp);
 }
 function esp(){
   bot('Qual atendimento você procura?',[
-    {t:'Psiquiatria',f:()=>{dados.esp='Psiquiatria';mod();}},
-    {t:'Psicologia',f:()=>{dados.esp='Psicologia';prof();}},
+    {t:'Psicologia',f:()=>{dados.esp='Psicologia';tema();}},
+    {t:'Psiquiatria',f:()=>{dados.esp='Psiquiatria';psiq();}},
     {t:'Avaliação para cetamina ou ECT',f:()=>{dados.esp='Avaliação para cetamina/ECT';dados.mod='Presencial';periodo();}},
-    {t:'Ainda não sei',f:()=>{dados.esp='Não sabe ainda (orientar)';mod();}}
+    {t:'Ainda não sei',f:()=>{dados.esp='Não sabe ainda (orientar)';tema();}}
   ]);
 }
-function prof(){
-  const crianca=dados.paciente==='Criança/adolescente';
-  const lista=EQUIPE.filter(p=>!p.pub.length||(crianca?(p.pub.includes('criancas')||p.pub.includes('adolescentes')):p.pub.includes('adultos')));
-  bot('Tem preferência de profissional? Se não tiver, a gente indica quem combina mais com o que você procura 😊',
-    lista.map(p=>({t:p.nome,f:()=>{dados.prof=p.nome;mod();}})).concat([{t:'Sem preferência',f:()=>{dados.prof='Sem preferência';mod();}}]));
+const DRA='<b>Dra. Thyandra Diniz</b>\nMédica psiquiatra · CRM 206018 · RQE 81520\n🧠 Especialista em transtorno bipolar e depressão grave, e responsável pelos tratamentos com cetamina e ECT';
+function psiq(){
+  const menor=['crianca','adol13','adol15'].includes(dados.faixa);
+  if(!menor) dados.prof='Dra. Thyandra Diniz';
+  bot('A psiquiatria da Clínica da Mente é com:\n\n'+DRA+(menor?'\n\nPara atendimento psiquiátrico de crianças e adolescentes, a nossa recepção confirma a disponibilidade com você.':''),
+    [{t:'Continuar',f:mod},voltar]);
+}
+function tema(depois){
+  const daIdade=EQUIPE.filter(p=>atende(p,dados.faixa));
+  const chaves=Object.keys(TEMAS).filter(k=>GERAIS.includes(k)||daIdade.some(p=>p.temas.includes(k)));
+  bot('O que você gostaria de cuidar ou entender melhor? Isso ajuda a gente a indicar o profissional certo 💛',
+    chaves.map(k=>({t:TEMAS[k],f:()=>{dados.tema=TEMAS[k];
+      if(k==='tristeza'&&dados.esp!=='Psiquiatria') bot('Obrigada por contar 🤍 Quando a tristeza ou o desânimo duram semanas e atrapalham o dia a dia, a psicoterapia ajuda muito, e às vezes também vale uma avaliação psiquiátrica. A <b>Dra. Thyandra Diniz</b>, psiquiatra da clínica, é especialista em transtorno bipolar e depressão grave, e a recepção pode te orientar sobre isso.');
+      (depois||indicar)(k);}})));
+}
+function indicar(k){
+  let lista=EQUIPE.filter(p=>atende(p,dados.faixa));
+  if(!GERAIS.includes(k)){const f=lista.filter(p=>p.temas.includes(k)); if(f.length) lista=f;}
+  if(!lista.length){
+    bot('Para essa faixa de idade, a nossa recepção vai verificar a disponibilidade e te indicar o melhor caminho 😊',[{t:'Continuar',f:()=>{dados.prof='A recepção indica';mod();}},voltar]);return;
+  }
+  const intro=lista.length===1?'Pelo que você me contou, quem atende esse perfil é:':'Pelo que você me contou, estes profissionais atendem esse perfil:';
+  bot(intro+'\n\n'+lista.map(ficha).join('\n\n'),
+    lista.map(p=>({t:'Agendar com '+doProf(p)+' '+p.nome.split(' ')[0],f:()=>{dados.prof=p.nome;mod();}}))
+      .concat([{t:'Sem preferência, a recepção indica',f:()=>{dados.prof='Sem preferência (recepção indica)';mod();}}]));
 }
 function agendarCom(nome){
-  dados.esp='Psicologia';dados.prof=nome;
-  bot('Que bom! Vamos agendar com '+nome+'. O atendimento é para quem?',[
-    {t:'Para mim',f:()=>{dados.paciente='Adulto';mod();}},
-    {t:'Para uma criança ou adolescente',f:()=>{dados.paciente='Criança/adolescente';mod();}},
-    {t:'Para um familiar adulto',f:()=>{dados.paciente='Familiar adulto';mod();}}
-  ]);
+  const p=EQUIPE.find(x=>x.nome===nome);
+  delete dados.tema;dados.esp='Psicologia';dados.prof=nome;
+  perguntarFaixa('Que bom! Vamos agendar com '+esc(nome)+'.\nQual a idade de quem vai ser atendido?',()=>{
+    if(p&&!atende(p,dados.faixa)){
+      const alt=EQUIPE.filter(x=>atende(x,dados.faixa));
+      bot(`${doProf(p)==='o'?'O':'A'} ${esc(p.nome)} atende <b>${p.publico.toLowerCase()}</b>, então não atende essa faixa de idade.`+(alt.length?'\n\nPara essa idade, quem atende é:\n\n'+alt.map(ficha).join('\n\n'):''),
+        alt.map(x=>({t:'Agendar com '+doProf(x)+' '+x.nome.split(' ')[0],f:()=>{dados.prof=x.nome;tema(()=>mod());}}))
+          .concat([{t:'Sem preferência, a recepção indica',f:()=>{dados.prof='Sem preferência (recepção indica)';tema(()=>mod());}},voltar]));
+      return;
+    }
+    tema(()=>mod());
+  });
 }
 function mod(){
   bot('Prefere atendimento presencial em Irecê ou online?',[
@@ -559,22 +616,32 @@ function periodo(){
   ]);
 }
 function nome(){
-  bot('Para finalizar, como posso te chamar? Escreva seu nome aqui embaixo 😊');
+  bot('Para finalizar, qual o nome de quem vai ser atendido? Escreva aqui embaixo 😊');
   espera=v=>{dados.nome=v;resumo();};
 }
 function resumo(){
-  const t=`Olá! Vim pelo site e gostaria de agendar.\nNome: ${dados.nome}\nPaciente: ${dados.paciente}\nAtendimento: ${dados.esp}${dados.prof?'\nProfissional: '+dados.prof:''}\nModalidade: ${dados.mod}\nPeríodo: ${dados.per}`;
-  bot(`Prontinho, ${esc(dados.nome)}! Aqui está o resumo:\n\n• ${dados.paciente}\n• ${dados.esp}${dados.prof?' com '+dados.prof:''}\n• ${dados.mod}\n• Período: ${dados.per}\n\nÉ só tocar no botão para enviar à nossa equipe pelo WhatsApp, que vamos te passar os horários disponíveis e os valores.`,
+  const linhas=[['Nome',dados.nome],['Idade',dados.paciente],['Atendimento',dados.esp],['Motivo',dados.tema],['Profissional',dados.prof],['Modalidade',dados.mod],['Período',dados.per]].filter(x=>x[1]);
+  const t='Olá! Vim pelo site e gostaria de agendar.\n'+linhas.map(x=>x[0]+': '+x[1]).join('\n');
+  bot(`Prontinho, ${esc(dados.nome)}! Aqui está o resumo:\n\n`+linhas.slice(1).map(x=>'• '+x[0]+': '+esc(x[1])).join('\n')+`\n\nÉ só tocar no botão para enviar à nossa equipe pelo WhatsApp, que vamos te passar os horários disponíveis e os valores.`,
     [{t:'Enviar pelo WhatsApp',link:wa(t),wa:true},voltar]);
+}
+/* Conhecer os psicólogos */
+function conhecerEquipe(){
+  perguntarFaixa('Para quem seria o atendimento? Assim eu te mostro quem atende cada idade.',()=>{
+    const lista=EQUIPE.filter(p=>atende(p,dados.faixa));
+    bot(`Para <b>${dados.paciente.toLowerCase()}</b>, estes são os nossos psicólogos:\n\n`+lista.map(ficha).join('\n\n'),
+      lista.map(p=>({t:'Agendar com '+doProf(p)+' '+p.nome.split(' ')[0],f:()=>{dados.esp='Psicologia';dados.prof=p.nome;tema(()=>mod());}}))
+        .concat([{t:'Me ajude a escolher',f:()=>{dados.esp='Psicologia';delete dados.prof;tema();}},voltar]));
+  });
 }
 /* 3. Atendimentos */
 function atendimentos(){
-  bot('Na Clínica da Mente você encontra:\n\n• <b>Psiquiatria adulto</b>, com foco em bipolaridade e depressão grave\n• <b>Psiquiatria da infância e adolescência</b>\n• <b>Psicologia</b> para crianças e adultos\n• <b>Psiquiatria intervencionista</b>: cetamina e ECT\n\nTudo presencial em Irecê ou online.',
-    [{t:'Agendar consulta',f:agendar},{t:'Atendimento infantil',f:infantil},voltar]);
+  bot('Na Clínica da Mente você encontra:\n\n• <b>Psiquiatria adulto</b>, com foco em bipolaridade e depressão grave\n• <b>Psiquiatria da infância e adolescência</b>\n• <b>Psicologia</b> para crianças, adolescentes, adultos e idosos\n• <b>Psiquiatria intervencionista</b>: cetamina e ECT\n\nTudo presencial em Irecê ou online.',
+    [{t:'Agendar consulta',f:agendar},{t:'Conhecer os psicólogos',f:conhecerEquipe},{t:'Atendimento infantil',f:infantil},voltar]);
 }
 function infantil(){
-  bot('Temos um consultório pensado só para os pequenos, com livros, jogos e bonequinhos das emoções, para o atendimento ser leve e seguro 🧸\n\nNa psicologia infantil, a <b>Laís Novaes</b> atende crianças e adolescentes a partir dos 3 anos, com TCC, ABA e Neuropsicologia. Os pais participam e recebem orientação durante todo o processo.',
-    [{t:'Agendar para meu filho(a)',f:()=>{dados.paciente='Criança/adolescente';esp();}},voltar]);
+  bot('Temos um consultório pensado só para os pequenos, com livros, jogos e bonequinhos das emoções, para o atendimento ser leve e seguro 🧸\n\nNa psicologia infantil atendem:\n\n'+EQUIPE.filter(p=>atende(p,'crianca')).map(ficha).join('\n\n')+'\n\nOs pais participam e recebem orientação durante todo o processo.',
+    [{t:'Agendar para meu filho(a)',f:agendar},voltar]);
 }
 /* 4. Cetamina e ECT */
 function interv(){
@@ -590,6 +657,7 @@ function ect(){
     [{t:'Agendar avaliação',f:()=>{dados.esp='Avaliação para cetamina/ECT';dados.mod='Presencial';agendarQuem();}},{t:'Saber sobre cetamina',f:ceta},voltar]);
 }
 function agendarQuem(){
+  delete dados.prof;delete dados.tema;
   bot('A avaliação é para quem?',[
     {t:'Para mim',f:()=>{dados.paciente='Adulto';periodo();}},
     {t:'Para um familiar',f:()=>{dados.paciente='Familiar adulto';periodo();}}
@@ -630,9 +698,12 @@ function livre(v){
   const s=v.toLowerCase();
   if(/agend|marcar|consulta|hor[aá]rio dispon/.test(s)) return agendar();
   if(/cetamina|ketamina|esketamina/.test(s)) return ceta();
+  if(/bipolar|depress|psiquiatr|thyandra/.test(s)) return bot('A psiquiatria da Clínica da Mente é com:\n\n'+DRA,[{t:'Agendar consulta',f:agendar},voltar]);
   if(/\bect\b|eletro|choque/.test(s)) return ect();
   if(/endere|onde fica|local|hor[aá]rio|funciona/.test(s)) return local();
-  if(/crian|filh|infantil|adolesc/.test(s)) return infantil();
+  if(/crian|filh|infantil/.test(s)) return infantil();
+  if(/psic[oó]log|terapia|equipe|profissiona/.test(s)) return conhecerEquipe();
+  if(/ansied|p[aâ]nico|tdah|autis|tea\b|avalia|neuropsic|compuls|emagrec|v[ií]cio|relacionament/.test(s)) return agendar();
   if(/receita|laudo|remarc|cancel|atestado/.test(s)) return paciente();
   if(/valor|pre[cç]o|quanto custa|plano|conv[eê]nio|unimed|reembolso/.test(s)) return valores();
   bot('Não entendi muito bem, mas posso te ajudar por aqui 😊');menu();
